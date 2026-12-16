@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gradelink Multi-Grade Report &amp; Comment Extractor</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --border: #dde3ee;
+      --text: #1b2432;
+      --muted: #5c687a;
+      --primary: #1f4e78;
+      --primary-hover: #173b5c;
+      --accent: #2563eb;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --warn-bg: #fef2f2;
+      --warn-text: #b91c1c;
+      --info-bg: #eff6ff;
+      --info-text: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.65rem;
+      color: var(--primary);
+    }
+    .subtitle {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .school-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+    }
+    .school-box label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .school-box input {
+      border: none;
+      outline: none;
+      font-size: 0.92rem;
+      min-width: 230px;
+      color: var(--text);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+      margin-bottom: 20px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #eef4fb;
+      color: var(--primary);
+      border-color: #c8daf0;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .browser-box {
+      background: #f8fafd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .step-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+      color: var(--primary);
+    }
+    .grade-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .grade-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .drop-zone {
+      border: 2px dashed #b7c4d8;
+      border-radius: 10px;
+      padding: 30px 20px;
+      text-align: center;
+      background: #fafcff;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: #eef4ff;
+    }
+    .drop-zone p { margin: 6px 0; color: var(--muted); font-size: 0.92rem; }
+    .file-list {
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .file-pill {
+      background: #eef2f8;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.84rem;
+    }
+    textarea, input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; }
+    .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 860px) {
+      .grid-2, .grid-4 { grid-template-columns: 1fr; }
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: #eef2f7; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-banner.show { display: flex; }
+    .status-banner.info { background: var(--info-bg); color: var(--info-text); border: 1px solid #bfdbfe; }
+    .status-banner.success { background: var(--ok-bg); color: var(--ok-text); border: 1px solid #a7f3d0; }
+    .status-banner.error { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fecaca; }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .metric-card {
+      background: #f8fafd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .metric-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .metric-value { font-size: 1.45rem; font-weight: 700; margin-top: 4px; color: var(--primary); }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 540px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      font-weight: 700;
+      z-index: 1;
+    }
+    tr.missing-row { background: #fff5f5; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-missing { background: var(--warn-bg); color: var(--warn-text); }
+    .comment-cell { min-width: 340px; white-space: pre-wrap; }
+    pre.json-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 16px;
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 500px;
+      font-size: 0.82rem;
+    }
+    label.field-label { display: block; font-size: 0.84rem; font-weight: 600; color: var(--muted); margin: 8px 0 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Gradelink Multi-Grade Report &amp; Comment Extractor</h1>
+        <p class="subtitle">100% local processing — 1-click Playwright collector &amp; batch converter to Excel (.xlsx) and schema_v1 JSON.</p>
+      </div>
+      <div class="school-box">
+        <label for="schoolName">School Name</label>
+        <input id="schoolName" type="text" value="Lighthouse International School" />
+      </div>
+    </header>
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <div class="card">
+      <div class="tabs" data-group="input">
+        <button class="tab-btn active" data-tab="browser">1-Click Gradelink Browser</button>
+        <button class="tab-btn" data-tab="upload">Upload HTML / JSON Files</button>
+        <button class="tab-btn" data-tab="paste">Paste Raw HTML / XML</button>
+        <button class="tab-btn" data-tab="fetch">Manual cURL / Cookie</button>
+      </div>
+
+      <div id="tab-browser" class="tab-panel active">
+        <div class="browser-box">
+          <div class="step-title">Step 1: Launch Built-in Browser &amp; Log In to Gradelink</div>
+          <p class="subtitle">Click Launch, log in to Gradelink, and open Report Card for any 1 grade (or click through grades). Responses are captured automatically in memory without HTTP Toolkit.</p>
+          <div class="actions">
+            <button id="btnLaunchBrowser" class="btn btn-primary">Launch Gradelink Browser</button>
+            <button id="btnRefreshBrowser" class="btn btn-secondary">Refresh Status</button>
+            <button id="btnCloseBrowser" class="btn btn-secondary">Close Browser</button>
+            <span id="browserStatusText" class="subtitle">Browser: Closed | Captured Reports: 0</span>
+          </div>
+        </div>
+
+        <div class="browser-box">
+          <div class="step-title">Step 2: Extract Multi-Term Report Cards (Grades 6–12)</div>
+          <div class="grade-checks" id="gradeCheckboxes">
+            <label class="grade-chip"><input type="checkbox" value="6" checked /> Grade 6</label>
+            <label class="grade-chip"><input type="checkbox" value="7" checked /> Grade 7</label>
+            <label class="grade-chip"><input type="checkbox" value="8" checked /> Grade 8</label>
+            <label class="grade-chip"><input type="checkbox" value="9" checked /> Grade 9</label>
+            <label class="grade-chip"><input type="checkbox" value="10" checked /> Grade 10</label>
+            <label class="grade-chip"><input type="checkbox" value="11" checked /> Grade 11</label>
+            <label class="grade-chip"><input type="checkbox" value="12" checked /> Grade 12</label>
+          </div>
+          <div class="actions">
+            <button id="btnCollectAll" class="btn btn-primary">1-Click Extract All Selected Grades</button>
+            <button id="btnParseCaptured" class="btn btn-secondary">Parse Captured Multi-Term Pages</button>
+          </div>
+        </div>
+
+        <div class="browser-box" style="margin-bottom:0;">
+          <div class="step-title">Step 3: Other Admin Reports (Universal Table -&gt; JSON / Excel)</div>
+          <p class="subtitle">Open any other Gradelink Admin Report (e.g., Student Roster, Staff Roster, GPA &amp; Scores, Family Directory, Attendance) in the browser, then extract all captured tables here.</p>
+          <div class="actions">
+            <button id="btnParseGenericCaptured" class="btn btn-primary">Extract Captured Admin Reports (JSON / Excel)</button>
+            <button id="btnClearCaptured" class="btn btn-secondary">Clear Captured</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-upload" class="tab-panel">
+        <div id="dropZone" class="drop-zone">
+          <strong>Drag &amp; drop Gradelink HTML/XML or schema_v1 JSON files here</strong>
+          <p>Supports merging multiple HTML files or existing grade JSON files (e.g., m7.json..h12.json) into one unified export.</p>
+          <input id="fileInput" type="file" accept=".html,.htm,.xml,.txt,.json" multiple hidden />
+        </div>
+        <ul id="fileList" class="file-list"></ul>
+        <div class="actions">
+          <button id="btnParseFiles" class="btn btn-primary" disabled>Parse &amp; Merge Multi-Term / JSON</button>
+          <button id="btnParseGenericFiles" class="btn btn-secondary" disabled>Parse as Universal Admin Report</button>
+          <button id="btnClearFiles" class="btn btn-secondary">Clear</button>
+        </div>
+      </div>
+
+      <div id="tab-paste" class="tab-panel">
+        <label class="field-label" for="pasteInput">Paste raw ReportCard-MultiTerm response body</label>
+        <textarea id="pasteInput" rows="10" placeholder="Paste full HTML or &lt;script&gt;-escaped ReportCard-MultiTerm response here..."></textarea>
+        <div class="actions">
+          <button id="btnParseText" class="btn btn-primary">Parse Pasted Text</button>
+        </div>
+      </div>
+
+      <div id="tab-fetch" class="tab-panel">
+        <p class="subtitle" style="margin-bottom:8px;">Session cookies are used strictly in memory for the current request and are never saved to disk or logs.</p>
+        <label class="field-label" for="curlInput">cURL Command (optional, overrides URL &amp; Cookie below if provided)</label>
+        <textarea id="curlInput" rows="4" placeholder="curl 'https://secure.gradelink.com/...' -H 'Cookie: ...'"></textarea>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="urlInput">Gradelink ReportCard-MultiTerm URL</label>
+            <input id="urlInput" type="text" placeholder="https://secure.gradelink.com/..." />
+          </div>
+          <div>
+            <label class="field-label" for="gradesInput">Grade Levels (comma-separated)</label>
+            <input id="gradesInput" type="text" value="6,7,8,9,10,11,12" placeholder="6,7,8,9,10,11,12" />
+          </div>
+        </div>
+        <label class="field-label" for="cookieInput">Session Cookie (in-memory only)</label>
+        <input id="cookieInput" type="password" placeholder="ASP.NET_SessionId=...; ..." />
+        <div class="actions">
+          <button id="btnFetch" class="btn btn-primary">Fetch &amp; Parse Reports</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultsSection" class="card" style="display:none;">
+      <div class="grid-4" style="margin-bottom:16px;">
+        <div class="metric-card">
+          <div class="metric-label">Total Students</div>
+          <div id="metricStudents" class="metric-value">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Term</div>
+          <div id="metricTerm" class="metric-value" style="font-size:1.1rem;">N/A</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Total Course Entries</div>
+          <div id="metricEntries" class="metric-value">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Missing Comments</div>
+          <div id="metricMissing" class="metric-value">0</div>
+        </div>
+      </div>
+
+      <div class="actions" style="margin-bottom:18px;">
+        <button id="btnDownloadExcel" class="btn btn-primary">Download Integrated Excel (.xlsx)</button>
+        <button id="btnDownloadJson" class="btn btn-secondary">Download Unified JSON (.json)</button>
+        <button id="btnDownloadZip" class="btn btn-secondary">Download Per-Grade JSONs (.zip)</button>
+        <span id="sourceSummaryText" class="subtitle"></span>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:12px;">
+        <div>
+          <label class="field-label" for="filterGrade">Filter by Grade Level</label>
+          <select id="filterGrade"><option value="All">All</option></select>
+        </div>
+        <div>
+          <label class="field-label" for="filterCourse">Filter by Course</label>
+          <select id="filterCourse"><option value="All">All</option></select>
+        </div>
+        <div>
+          <label class="field-label" for="filterTeacher">Filter by Teacher</label>
+          <select id="filterTeacher"><option value="All">All</option></select>
+        </div>
+        <div>
+          <label class="field-label" for="filterStatus">Comment Status</label>
+          <select id="filterStatus">
+            <option value="All">All</option>
+            <option value="OK">OK</option>
+            <option value="Missing">Missing</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tabs" data-group="output">
+        <button class="tab-btn active" data-tab="comments">Comments Preview</button>
+        <button class="tab-btn" data-tab="teachers">Teacher Statistics</button>
+        <button class="tab-btn" data-tab="json">JSON Schema Preview</button>
+      </div>
+
+      <div id="tab-comments" class="tab-panel active">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Student Name</th>
+                <th>Grade</th>
+                <th>Course</th>
+                <th>Teacher</th>
+                <th>Score</th>
+                <th>Comment</th>
+                <th>Chars</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="commentsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-teachers" class="tab-panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Teacher</th>
+                <th>Courses</th>
+                <th>Total</th>
+                <th>Completed</th>
+                <th>Missing</th>
+                <th>Rate (%)</th>
+                <th>Avg Chars</th>
+                <th>Min</th>
+                <th>Max</th>
+              </tr>
+            </thead>
+            <tbody id="teachersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-json" class="tab-panel">
+        <pre id="jsonPreview" class="json-box"></pre>
+      </div>
+    </div>
+
+    <div id="genericResultsSection" class="card" style="display:none;">
+      <div class="grid-4" style="margin-bottom:16px;">
+        <div class="metric-card" style="grid-column: span 2;">
+          <div class="metric-label">Admin Report Title</div>
+          <div id="genericTitle" class="metric-value" style="font-size:1.1rem;">N/A</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Extracted Tables</div>
+          <div id="genericTablesCount" class="metric-value">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Total Records</div>
+          <div id="genericRecordsCount" class="metric-value">0</div>
+        </div>
+      </div>
+
+      <div class="actions" style="margin-bottom:16px;">
+        <button id="btnDownloadGenericJson" class="btn btn-primary">Download Admin Report JSON (.json)</button>
+        <button id="btnDownloadGenericExcel" class="btn btn-secondary">Download Admin Report Excel (.xlsx)</button>
+        <span id="genericSourcesText" class="subtitle"></span>
+      </div>
+
+      <div style="max-width:420px; margin-bottom:12px;">
+        <label class="field-label" for="genericTableSelect">Select Table to Preview</label>
+        <select id="genericTableSelect"></select>
+      </div>
+
+      <div class="tabs" data-group="generic-output">
+        <button class="tab-btn active" data-tab="generic-table">Table Preview</button>
+        <button class="tab-btn" data-tab="generic-json">JSON Output Preview</button>
+      </div>
+
+      <div id="tab-generic-table" class="tab-panel active">
+        <div class="table-wrap">
+          <table>
+            <thead id="genericThead"></thead>
+            <tbody id="genericTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-generic-json" class="tab-panel">
+        <pre id="genericJsonPreview" class="json-box"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      files: [],
+      payload: null,
+      genericPayload: null,
+      pollTimer: null,
+    };
+
+    function setStatus(type, message, loading = false) {
+      const banner = document.getElementById("statusBanner");
+      banner.className = `status-banner show ${type}`;
+      banner.innerHTML = loading
+        ? `<span class="spinner"></span><span>${escapeHtml(message)}</span>`
+        : `<span>${escapeHtml(message)}</span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function handleApiResponse(resp) {
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+        throw new Error(err.detail || "Request failed");
+      }
+      return resp.json();
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tabs").forEach((tabGroup) => {
+      const card = tabGroup.closest(".card");
+      tabGroup.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          tabGroup.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const targetId = `tab-${btn.dataset.tab}`;
+          card.querySelectorAll(".tab-panel").forEach((p) => {
+            if (p.parentElement === card) {
+              p.classList.toggle("active", p.id === targetId);
+            }
+          });
+        });
+      });
+    });
+
+    // 1-Click Playwright Browser controls
+    function updateBrowserStatusUI(st) {
+      const stateStr = st.running ? "Open" : "Closed";
+      const tplStr = st.has_request_template ? "Template Ready" : "Waiting for Report";
+      document.getElementById("browserStatusText").textContent =
+        `Browser: ${stateStr} | Multi-Term: ${st.captured_count} | Admin Reports: ${st.generic_captured_count || 0} | ${tplStr}`;
+    }
+
+    async function refreshBrowserStatus() {
+      try {
+        const st = await handleApiResponse(await fetch("/api/browser/status"));
+        updateBrowserStatusUI(st);
+        if (!st.running && state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById("btnLaunchBrowser").addEventListener("click", async () => {
+      setStatus("info", "Launching Gradelink Chromium browser...", true);
+      try {
+        const st = await handleApiResponse(await fetch("/api/browser/launch", { method: "POST" }));
+        updateBrowserStatusUI(st);
+        if (!state.pollTimer) {
+          state.pollTimer = setInterval(refreshBrowserStatus, 2500);
+        }
+        setStatus("success", "Browser launched. Log in to Gradelink and open Report Card for any 1 grade.");
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    document.getElementById("btnRefreshBrowser").addEventListener("click", refreshBrowserStatus);
+
+    document.getElementById("btnCloseBrowser").addEventListener("click", async () => {
+      try {
+        const st = await handleApiResponse(await fetch("/api/browser/close", { method: "POST" }));
+        updateBrowserStatusUI(st);
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+        setStatus("info", "Browser closed.");
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    document.getElementById("btnCollectAll").addEventListener("click", async () => {
+      const grades = Array.from(document.querySelectorAll("#gradeCheckboxes input:checked")).map((el) => el.value);
+      setStatus("info", `Collecting grades (${grades.join(", ")}) from live Gradelink session...`, true);
+      try {
+        const data = await handleApiResponse(
+          await fetch("/api/browser/collect-all", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              grades,
+              school_name: document.getElementById("schoolName").value || "Lighthouse International School",
+            }),
+          })
+        );
+        renderResults(data);
+        setStatus("success", `Collected ${data.data.metadata.total_students} unique student(s) across selected grades.`);
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    document.getElementById("btnParseCaptured").addEventListener("click", async () => {
+      setStatus("info", "Parsing captured ReportCard-MultiTerm pages...", true);
+      try {
+        const data = await handleApiResponse(
+          await fetch("/api/browser/parse-captured", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              school_name: document.getElementById("schoolName").value || "Lighthouse International School",
+            }),
+          })
+        );
+        renderResults(data);
+        setStatus("success", `Parsed ${data.data.metadata.total_students} unique student(s) from captured pages.`);
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    document.getElementById("btnParseGenericCaptured").addEventListener("click", async () => {
+      setStatus("info", "Extracting tables from captured Admin Reports...", true);
+      try {
+        const res = await handleApiResponse(
+          await fetch("/api/browser/parse-generic", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              school_name: document.getElementById("schoolName").value || "Lighthouse International School",
+            }),
+          })
+        );
+        renderGenericResults(res);
+        setStatus(
+          "success",
+          `Extracted ${res.generic_data.metadata.total_tables} table(s) / ${res.generic_data.metadata.total_records} record(s).`
+        );
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    document.getElementById("btnClearCaptured").addEventListener("click", async () => {
+      try {
+        const st = await handleApiResponse(await fetch("/api/browser/clear-captured", { method: "POST" }));
+        updateBrowserStatusUI(st);
+        setStatus("info", "Cleared captured reports in memory.");
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    // Drag & drop upload
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const fileListEl = document.getElementById("fileList");
+    const btnParseFiles = document.getElementById("btnParseFiles");
+
+    const btnParseGenericFiles = document.getElementById("btnParseGenericFiles");
+
+    function updateFileList(newFiles) {
+      state.files = Array.from(newFiles);
+      fileListEl.innerHTML = state.files
+        .map((f) => `<li class="file-pill">${escapeHtml(f.name)} (${Math.round(f.size / 1024)} KB)</li>`)
+        .join("");
+      btnParseFiles.disabled = state.files.length === 0;
+      btnParseGenericFiles.disabled = state.files.length === 0;
+    }
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) updateFileList(e.dataTransfer.files);
+    });
+    fileInput.addEventListener("change", () => updateFileList(fileInput.files));
+
+    document.getElementById("btnClearFiles").addEventListener("click", () => {
+      fileInput.value = "";
+      updateFileList([]);
+      state.payload = null;
+      document.getElementById("resultsSection").style.display = "none";
+      document.getElementById("statusBanner").className = "status-banner";
+    });
+
+    btnParseFiles.addEventListener("click", async () => {
+      if (!state.files.length) return;
+      setStatus("info", "Parsing and merging uploaded files...", true);
+      try {
+        const formData = new FormData();
+        state.files.forEach((f) => formData.append("files", f));
+        formData.append("school_name", document.getElementById("schoolName").value || "Lighthouse International School");
+        const data = await handleApiResponse(await fetch("/api/parse-files", { method: "POST", body: formData }));
+        renderResults(data);
+        setStatus("success", `Merged ${state.files.length} file(s): ${data.data.metadata.total_students} unique student(s) loaded.`);
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    btnParseGenericFiles.addEventListener("click", async () => {
+      if (!state.files.length) return;
+      setStatus("info", "Parsing uploaded files as universal Admin Reports...", true);
+      try {
+        const formData = new FormData();
+        state.files.forEach((f) => formData.append("files", f));
+        formData.append("school_name", document.getElementById("schoolName").value || "Lighthouse International School");
+        const res = await handleApiResponse(await fetch("/api/parse-generic-files", { method: "POST", body: formData }));
+        renderGenericResults(res);
+        setStatus(
+          "success",
+          `Parsed ${res.generic_data.metadata.total_tables} table(s) / ${res.generic_data.metadata.total_records} record(s).`
+        );
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    document.getElementById("btnParseText").addEventListener("click", async () => {
+      const rawHtml = document.getElementById("pasteInput").value;
+      if (!rawHtml.trim()) {
+        setStatus("error", "Please paste raw HTML/XML text first.");
+        return;
+      }
+      setStatus("info", "Unescaping JS strings and extracting student records...", true);
+      try {
+        const data = await handleApiResponse(
+          await fetch("/api/parse-text", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              raw_html: rawHtml,
+              school_name: document.getElementById("schoolName").value || "Lighthouse International School",
+            }),
+          })
+        );
+        renderResults(data);
+        setStatus("success", `Extracted ${data.data.metadata.total_students} student(s) from pasted text.`);
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    document.getElementById("btnFetch").addEventListener("click", async () => {
+      setStatus("info", "Fetching Gradelink reports in memory...", true);
+      try {
+        const grades = document.getElementById("gradesInput").value.split(",").map((g) => g.trim()).filter(Boolean);
+        const data = await handleApiResponse(
+          await fetch("/api/fetch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              curl_command: document.getElementById("curlInput").value,
+              url: document.getElementById("urlInput").value,
+              cookie: document.getElementById("cookieInput").value,
+              grades,
+              school_name: document.getElementById("schoolName").value || "Lighthouse International School",
+            }),
+          })
+        );
+        renderResults(data);
+        setStatus("success", `Fetched and parsed ${data.data.metadata.total_students} unique student(s).`);
+      } catch (err) {
+        setStatus("error", err.message);
+      }
+    });
+
+    function populateSelect(id, values) {
+      const sel = document.getElementById(id);
+      sel.innerHTML = `<option value="All">All</option>` + values.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    }
+
+    function renderCommentsTable() {
+      if (!state.payload) return;
+      const g = document.getElementById("filterGrade").value;
+      const c = document.getElementById("filterCourse").value;
+      const t = document.getElementById("filterTeacher").value;
+      const s = document.getElementById("filterStatus").value;
+
+      const rows = state.payload.comment_rows.filter((r) =>
+        (g === "All" || String(r["Grade Level"]) === g) &&
+        (c === "All" || r["Course"] === c) &&
+        (t === "All" || r["Teacher"] === t) &&
+        (s === "All" || r["Status"] === s)
+      );
+
+      document.getElementById("commentsTbody").innerHTML = rows
+        .map((r) => `
+          <tr class="${r["Status"] === "Missing" ? "missing-row" : ""}">
+            <td>${escapeHtml(r["Student ID"])}</td>
+            <td>${escapeHtml(r["Student Name"])}</td>
+            <td>${escapeHtml(r["Grade Level"])}</td>
+            <td>${escapeHtml(r["Course"])}</td>
+            <td>${escapeHtml(r["Teacher"])}</td>
+            <td>${escapeHtml(r["Grade"])}</td>
+            <td class="comment-cell">${escapeHtml(r["Comment"])}</td>
+            <td>${escapeHtml(r["Char Count"])}</td>
+            <td><span class="badge ${r["Status"] === "Missing" ? "badge-missing" : "badge-ok"}">${escapeHtml(r["Status"])}</span></td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    ["filterGrade", "filterCourse", "filterTeacher", "filterStatus"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", renderCommentsTable);
+    });
+
+    function renderResults(payload) {
+      state.payload = payload;
+      const meta = payload.data.metadata;
+      const comments = payload.comment_rows;
+      const missingCount = comments.filter((r) => r["Status"] === "Missing").length;
+
+      document.getElementById("resultsSection").style.display = "block";
+      document.getElementById("metricStudents").textContent = meta.total_students;
+      document.getElementById("metricTerm").textContent = meta.term || "N/A";
+      document.getElementById("metricEntries").textContent = comments.length;
+      document.getElementById("metricMissing").textContent = missingCount;
+      document.getElementById("sourceSummaryText").textContent = (payload.sources || []).join(" | ");
+
+      populateSelect("filterGrade", [...new Set(comments.map((r) => String(r["Grade Level"])).filter(Boolean))].sort());
+      populateSelect("filterCourse", [...new Set(comments.map((r) => r["Course"]).filter(Boolean))].sort());
+      populateSelect("filterTeacher", [...new Set(comments.map((r) => r["Teacher"]).filter(Boolean))].sort());
+      document.getElementById("filterStatus").value = "All";
+
+      renderCommentsTable();
+
+      document.getElementById("teachersTbody").innerHTML = payload.teacher_rows
+        .map((t) => `
+          <tr>
+            <td><strong>${escapeHtml(t["Teacher"])}</strong></td>
+            <td>${escapeHtml(t["Courses"])}</td>
+            <td>${escapeHtml(t["Total Entries"])}</td>
+            <td>${escapeHtml(t["Completed"])}</td>
+            <td>${escapeHtml(t["Missing"])}</td>
+            <td>${escapeHtml(t["Completion Rate (%)"])}%</td>
+            <td>${escapeHtml(t["Avg Char Count"])}</td>
+            <td>${escapeHtml(t["Min Char Count"])}</td>
+            <td>${escapeHtml(t["Max Char Count"])}</td>
+          </tr>
+        `)
+        .join("");
+
+      document.getElementById("jsonPreview").textContent = JSON.stringify(payload.data, null, 2);
+    }
+
+    async function downloadExport(endpoint, fallbackFilename) {
+      if (!state.payload) return;
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.payload.data),
+      });
+      if (!resp.ok) {
+        setStatus("error", "Export failed.");
+        return;
+      }
+      const blob = await resp.blob();
+      const disp = resp.headers.get("Content-Disposition") || "";
+      const match = disp.match(/filename="([^"]+)"/);
+      const filename = match ? match[1] : fallbackFilename;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btnDownloadExcel").addEventListener("click", () => downloadExport("/api/export/excel", "gradelink_reports.xlsx"));
+    document.getElementById("btnDownloadJson").addEventListener("click", () => downloadExport("/api/export/json", "gradelink_reports.json"));
+    document.getElementById("btnDownloadZip").addEventListener("click", () => downloadExport("/api/export/json-zip", "gradelink_json_bundle.zip"));
+
+    function renderGenericTablePreview(index) {
+      if (!state.genericPayload) return;
+      const tables = state.genericPayload.generic_data.tables || [];
+      const tbl = tables[index];
+      if (!tbl) {
+        document.getElementById("genericThead").innerHTML = "";
+        document.getElementById("genericTbody").innerHTML = "";
+        return;
+      }
+      const cols = tbl.columns || [];
+      document.getElementById("genericThead").innerHTML =
+        "<tr>" + cols.map((c) => `<th>${escapeHtml(c)}</th>`).join("") + "</tr>";
+      document.getElementById("genericTbody").innerHTML = (tbl.records || [])
+        .map((rec) => "<tr>" + cols.map((c) => `<td>${escapeHtml(rec[c] ?? "")}</td>`).join("") + "</tr>")
+        .join("");
+    }
+
+    document.getElementById("genericTableSelect").addEventListener("change", (e) => {
+      renderGenericTablePreview(Number(e.target.value));
+    });
+
+    function renderGenericResults(res) {
+      state.genericPayload = res;
+      const gd = res.generic_data;
+      const meta = gd.metadata;
+      document.getElementById("genericResultsSection").style.display = "block";
+      document.getElementById("genericTitle").textContent = meta.report_title || "Gradelink Admin Report";
+      document.getElementById("genericTablesCount").textContent = meta.total_tables;
+      document.getElementById("genericRecordsCount").textContent = meta.total_records;
+      document.getElementById("genericSourcesText").textContent = (res.sources || []).join(" | ");
+
+      const sel = document.getElementById("genericTableSelect");
+      const tables = gd.tables || [];
+      sel.innerHTML = tables
+        .map((t, idx) => `<option value="${idx}">${escapeHtml(t.title)} (${(t.records || []).length} rows)</option>`)
+        .join("");
+      renderGenericTablePreview(0);
+      document.getElementById("genericJsonPreview").textContent = JSON.stringify(gd, null, 2);
+    }
+
+    async function downloadGenericExport(endpoint, fallbackFilename) {
+      if (!state.genericPayload) return;
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.genericPayload.generic_data),
+      });
+      if (!resp.ok) {
+        setStatus("error", "Export failed.");
+        return;
+      }
+      const blob = await resp.blob();
+      const disp = resp.headers.get("Content-Disposition") || "";
+      const match = disp.match(/filename="([^"]+)"/);
+      const filename = match ? match[1] : fallbackFilename;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btnDownloadGenericJson").addEventListener("click", () =>
+      downloadGenericExport("/api/export/generic-json", "gradelink_admin_report.json")
+    );
+    document.getElementById("btnDownloadGenericExcel").addEventListener("click", () =>
+      downloadGenericExport("/api/export/generic-excel", "gradelink_admin_report.xlsx")
+    );
+  </script>
+</body>
+</html>
